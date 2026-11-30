@@ -319,9 +319,9 @@ from `webui.py` `_ws_audio` / `run_audio_session` and `ws_frame.py`:
 | :---------------- | :----------------------------------- | :------------------------------------------------ |
 | Endpoint          | `ws://HOST:8770/`                    | `ws://HOST:8765/ws/audio` (same origin as the page) |
 | WS library        | `websockets`                         | hand-rolled RFC 6455 in `ws_frame.py`             |
-| Handshake         | JSON `hello` + optional token        | **HTTP `Upgrade: websocket` only** — no JSON, no token |
+| Handshake         | JSON `hello` + optional token        | **HTTP `Upgrade: websocket` only** — no JSON; `?token=` in the URL when not same-origin loopback |
 | `ready` frame     | yes (`{"type":"ready",...}`)         | **no** — server starts the session immediately    |
-| Auth              | optional shared token                | **none** (relies on localhost / same-origin)      |
+| Auth              | optional shared token                | same-origin loopback: none; otherwise `WEBUI_TOKEN` + `?token=` + same or allowlisted `Origin` (refusal: `403`) |
 | Client→server frames | masked (browser does this natively) | masked (RFC 6455 requires it; server unmasks)  |
 | Server→client frames | unmasked binary                   | unmasked binary (`ws_frame.encode_frame`)         |
 | Payload           | int16-LE 16 kHz mono PCM             | **identical**                                     |
@@ -331,6 +331,28 @@ answers with `Sec-WebSocket-Accept = base64(sha1(key + GUID))`
 (`ws_frame.accept_key`, GUID `258EAFA5-E914-47DA-95CA-C5AB0DC85B11`). After the
 `101 Switching Protocols` response the browser immediately streams binary PCM and
 receives binary PCM — there is **no JSON handshake on this path**.
+
+**Access check.** Before the `101` (and before a WebRTC offer is answered) the
+server decides whether the request may open the audio channel:
+
+- **Same-origin loopback needs no token.** The `Host` hostname is `127.0.0.1`,
+  `localhost` or `::1`; no forwarding header (`X-Forwarded-For`,
+  `X-Forwarded-Host`, `Forwarded`, `CF-Connecting-IP`, `X-Real-IP`) is present;
+  and `Origin` is absent or equals `http(s)://<Host>`. The bundled GUI served
+  from `127.0.0.1:8765` works with zero config.
+- **Anything else** (a non-loopback `Host`, a forwarded or tunnelled request, a
+  cross-origin page) needs all of: `WEBUI_TOKEN` set on the server, exactly one
+  `?token=<WEBUI_TOKEN>` in the URL (compared in constant time), and an `Origin`
+  that is absent, same-origin to `Host`, or listed in `WEBUI_ALLOWED_ORIGINS`
+  (comma-separated, e.g. `https://glensk.github.io`).
+- **`Origin: null`** (`file://` pages, sandboxed iframes) is always refused.
+- A refusal is an HTTP **`403`** (`text/plain` on `/ws/audio`, JSON
+  `{"error": …}` on `POST /api/webrtc/offer`); no upgrade happens.
+- A reverse proxy that rewrites `Host` to loopback **and** strips the forwarding
+  headers is unsupported: it would pass as local. Keep the forwarding headers.
+
+Only the audio channel is gated this way. The HTTP API (`/api/*`, `/events`)
+still sends wildcard CORS headers.
 
 The browser also *prefers WebRTC* (`POST /api/webrtc/offer`, Opus) and only falls
 back to this raw-PCM WebSocket when WebRTC is unavailable — see `webui.html`

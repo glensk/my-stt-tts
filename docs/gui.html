@@ -1015,6 +1015,7 @@ async function startWebRtc(){
     const res = await fetch(BACKEND.http("/api/webrtc/offer"), {method:"POST",
       headers:{"Content-Type":"application/json"},
       body: JSON.stringify({sdp: pc.localDescription.sdp, type: pc.localDescription.type})});
+    if(res.status === 403) log("audio refused by the server: set WEBUI_TOKEN and add &token= to the URL", "error");
     if(!res.ok) throw new Error("server declined WebRTC ("+res.status+")");
     const answer = await res.json();
     await pc.setRemoteDescription(answer);

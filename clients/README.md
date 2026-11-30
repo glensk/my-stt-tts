@@ -13,8 +13,9 @@ The wire protocol is the source of truth for all of them:
 In one line: **16 kHz mono signed-16-bit little-endian PCM, as raw binary
 WebSocket frames in both directions.** There are two transports that share that
 payload — a **native** one for satellites (port 8770, JSON `hello` + optional
-token) and a **browser** one for the same-origin GUI (port 8765 `/ws/audio`, no
-handshake). See PROTOCOL.md for the full distinction.
+token) and a **browser** one for the GUI (port 8765 `/ws/audio`, no JSON
+handshake; tokenless only for same-origin loopback, otherwise `WEBUI_TOKEN` as
+`?token=`). See PROTOCOL.md for the full distinction.
 
 ## Clients in this repo
 
@@ -44,7 +45,8 @@ my-stt-tts --browser          # GUI + /ws/audio + /events
   `hello`, supports a shared token, waits for `ready`. This is what `esp32/` and
   `mobile/` use.
 - **Web page** → **browser** (8765 `/ws/audio`). Same PCM payload, no JSON
-  handshake, no token (relies on same-origin / localhost). This is what `web/`
+  handshake. Same-origin loopback needs no token; any other origin or host needs
+  `WEBUI_TOKEN` as `?token=` and an allowlisted `Origin`. This is what `web/`
   uses by default; it can also target the native transport via a flag.
 
 ## Verifying a client speaks the protocol

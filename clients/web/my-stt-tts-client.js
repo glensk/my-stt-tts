@@ -108,13 +108,26 @@ export function makeHandshake({ token = null, role = "browser" } = {}) {
 }
 
 /**
+ * Append `token=<encoded>` to a URL as a query parameter (`?` or `&`).
+ * @param {string} url
+ * @param {string|null} token
+ * @returns {string}
+ */
+export function withToken(url, token) {
+  if (!token) return url;
+  return url + (url.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(token);
+}
+
+/**
  * Full-duplex my-stt-tts audio client.
  *
  * @typedef {Object} SttTtsClientOptions
  * @property {string}   url               WebSocket URL (e.g. ws://host:8765/ws/audio).
  * @property {boolean} [nativeHandshake]  Send the JSON `hello` + wait for `ready`
  *                                        (native transport, port 8770). Default false.
- * @property {string|null} [token]        Shared token for the native transport.
+ * @property {string|null} [token]        Shared token: sent in the JSON `hello` on the native
+ *                                        transport, appended as `?token=` to the browser
+ *                                        `/ws/audio` URL.
  * @property {number}  [blockSize]        ScriptProcessor block size (default 2048).
  * @property {(status: string) => void} [onStatus]  "connecting" | "ready" | "streaming" | "closed".
  * @property {(text: string) => void}   [onLog]     Free-form log lines.
@@ -144,6 +157,11 @@ export class SttTtsClient {
     /** @private */ this.running = false;
   }
 
+  /** Socket URL: the browser `/ws/audio` path carries the token as `?token=`. */
+  _socketUrl() {
+    return this.nativeHandshake ? this.url : withToken(this.url, this.token);
+  }
+
   /**
    * Acquire the mic, open the socket, and begin streaming. Resolves true once the
    * mic + socket are up (and, for the native path, after `ready`). Rejects/false
@@ -167,7 +185,7 @@ export class SttTtsClient {
     this._playHead = 0;
 
     await new Promise((resolve, reject) => {
-      this._ws = new WebSocket(this.url);
+      this._ws = new WebSocket(this._socketUrl());
       this._ws.binaryType = "arraybuffer";
       this._ws.onopen = () => {
         this.onLog("audio channel open");

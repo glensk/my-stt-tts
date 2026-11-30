@@ -17,6 +17,7 @@ import queue
 import socket
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -339,3 +340,15 @@ def test_settings_payload_never_carries_the_token(
     assert _TOKEN not in body
     assert "webui_token" not in body
     assert "WEBUI_TOKEN" not in body
+
+
+def test_docs_and_clients_describe_the_audio_token() -> None:
+    root = Path(__file__).resolve().parent.parent
+
+    def read(rel: str) -> str:
+        return (root / rel).read_text(encoding="utf-8")
+
+    for rel in (".env.example", "clients/PROTOCOL.md", "clients/web/README.md"):
+        assert "WEBUI_TOKEN" in read(rel), rel
+    assert "ignores it" not in read("clients/web/README.md")
+    assert "token=" in read("clients/web/my-stt-tts-client.js")

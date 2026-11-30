@@ -30,8 +30,12 @@ https://glensk.github.io/my-stt-tts/gui.html?backend=https://<your-server>
   `ws`/`wss`). A bare host (`my-box:8765`) is normalised to `https://`.
 - An optional `&token=<TOKEN>` is appended as a query param to those calls
   (EventSource/WebSocket can't send custom headers, so the token rides the URL).
-  The bundled key-free server ignores it; a token only matters for a transport
-  you've explicitly secured.
+  The server checks it on the audio channel (`/ws/audio` and
+  `POST /api/webrtc/offer`): any request that is not same-origin loopback,
+  such as the hosted GUI or a tunnel, is refused with `403` unless the server
+  sets `WEBUI_TOKEN=<TOKEN>` and `WEBUI_ALLOWED_ORIGINS=https://glensk.github.io`
+  and the URL carries the matching `&token=<TOKEN>`. Only the audio channel is
+  gated so far; the HTTP API keeps its wildcard CORS. See PROTOCOL.md §7.
 - The connection indicator reflects reality: it shows **`connected · <host>`**
   (green) when your server answers, and falls back to the amber **demo** badge
   with the scripted showcase only if the backend is genuinely unreachable.
@@ -49,6 +53,9 @@ my-stt-tts --browser            # serves the WebUI + API on 127.0.0.1:8765
 ```
 
 then point a tunnel at `127.0.0.1:8765` and use that public URL as `?backend=`.
+For live audio through the tunnel, set `WEBUI_TOKEN` and
+`WEBUI_ALLOWED_ORIGINS=https://glensk.github.io` on the server and add
+`&token=<WEBUI_TOKEN>` to the GUI URL.
 
 ## Quick start
 
@@ -59,7 +66,9 @@ options:
 1. **Serve it next to your my-stt-tts server (recommended).** Drop these two
    files where the WebUI serves them, or point the URL field at your server's
    `/ws/audio`. The default URL is `ws(s)://<page-host>/ws/audio`, which is the
-   browser transport the WebUI already exposes (port 8765). No token needed.
+   browser transport the WebUI already exposes (port 8765). No token needed
+   when the page is served same-origin from `127.0.0.1`/`localhost`; from any
+   other host set `WEBUI_TOKEN` on the server and enter it in the Token field.
 
 2. **Serve the folder standalone** with any static server, then type your
    server's WebSocket URL into the page:
@@ -114,7 +123,7 @@ const client = new SttTtsClient({
 | :---------------- | :-------- | :------------------- | :------------------------------------------------------------ |
 | `url`             | string    | (required)           | WebSocket URL.                                                |
 | `nativeHandshake` | boolean   | `false`              | Send JSON `hello` + wait for `ready` (native transport).      |
-| `token`           | string    | `null`               | Shared token for the native transport.                        |
+| `token`           | string    | `null`               | Shared token: JSON `hello` (native) or `?token=` (browser).   |
 | `blockSize`       | number    | `2048`               | ScriptProcessor block size (capture granularity).             |
 | `onStatus`        | function  | no-op                | `connecting` → `ready`/`streaming` → `closed`.                |
 | `onLog`           | function  | no-op                | Free-form log lines.                                          |
@@ -130,9 +139,13 @@ Exported pure helpers (unit-testable, mirror the server): `floatToInt16`,
 
 ## Protocol conformance
 
-- **Browser `/ws/audio` path:** HTTP upgrade only, no JSON handshake, no token.
-  The server begins the session at `101 Switching Protocols`. This module's
-  default (`nativeHandshake: false`) matches it.
+- **Browser `/ws/audio` path:** HTTP upgrade only, no JSON handshake. Same-origin
+  loopback needs no token; anything else needs `WEBUI_TOKEN` on the server, the
+  token as `?token=` (the module appends `token` for you) and a same or
+  allowlisted `Origin` (`WEBUI_ALLOWED_ORIGINS`); a refusal is `403`. Only the
+  audio channel is gated; the HTTP API keeps its wildcard CORS. The server
+  begins the session at `101 Switching Protocols`. This module's default
+  (`nativeHandshake: false`) matches it.
 - **PCM:** mono, 16 kHz, signed 16-bit little-endian, raw binary frames each way.
   Capture is downsampled from `AudioContext.sampleRate` to 16 kHz before sending.
 - **Echo:** `getUserMedia` requests `echoCancellation` + `noiseSuppression`; the

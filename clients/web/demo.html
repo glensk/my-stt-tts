@@ -57,7 +57,7 @@
     <label for="url">WebSocket URL</label>
     <input id="url" type="text" spellcheck="false"
            placeholder="ws://HOST:8765/ws/audio">
-    <label for="token">Token (native transport only; leave blank for browser <code>/ws/audio</code>)</label>
+    <label for="token">Token (native <code>hello</code> or browser <code>/ws/audio</code> <code>?token=</code>; blank for same-origin localhost)</label>
     <input id="token" type="text" spellcheck="false" placeholder="(optional)">
     <label><input id="native" type="checkbox"> Native transport (port 8770, JSON <code>hello</code> + token)</label>
     <div class="row">
