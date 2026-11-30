@@ -611,6 +611,18 @@ def _env_bool(name: str, *, default: bool) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def parse_allowed_origins(raw: str | None) -> tuple[str, ...]:
+    """Parse ``WEBUI_ALLOWED_ORIGINS`` (comma-separated origins) into a normalised tuple.
+
+    Each entry is stripped, lowercased and loses any trailing ``/``; empty entries are
+    dropped, so ``" https://Example.org/ ,,"`` yields ``("https://example.org",)``.
+    """
+    if not raw:
+        return ()
+    out = (item.strip().lower().rstrip("/") for item in raw.split(","))
+    return tuple(item for item in out if item)
+
+
 def _parse_kws_spellings(raw: str | None) -> dict[str, list[str]]:
     """Parse ``KWS_SPELLINGS`` (``word=alt1|alt2;word2=alt3``) into ``{word: [alt, …]}``.
 
@@ -1108,6 +1120,15 @@ class Config:
     transport_port: int = 8770
     transport_token: str | None = None
 
+    # --- Browser audio access (the WebUI's /ws/audio + /api/webrtc/offer). A page
+    # served same-origin from a loopback Host needs nothing; any other caller (a
+    # tunnel, the hosted GUI) must present `webui_token` as `?token=` and come from
+    # no Origin, the same origin or one listed in `webui_allowed_origins`. Separate
+    # from `transport_token` (the LAN-wide native transport). Never surfaced in
+    # /api/settings. ---
+    webui_token: str | None = None
+    webui_allowed_origins: tuple[str, ...] = ()
+
     # --- Tool / function calling (R2-7): let the model call tools mid-conversation
     # (get_time, calculator, home_control routing to the agent/HA dispatch). Works
     # with the anthropic + openai providers' native tool-use round-trip. The legacy
@@ -1304,6 +1325,8 @@ class Config:
             transport=env.get("TRANSPORT", "local"),
             transport_host=env.get("TRANSPORT_HOST", "0.0.0.0"),  # noqa: S104 — LAN bind
             transport_token=env.get("TRANSPORT_TOKEN") or None,
+            webui_token=env.get("WEBUI_TOKEN") or None,
+            webui_allowed_origins=parse_allowed_origins(env.get("WEBUI_ALLOWED_ORIGINS")),
             tools_enabled=_env_bool("TOOLS_ENABLED", default=True),
             music_enabled=_env_bool("MUSIC_ENABLED", default=True),
             decide_enabled=_env_bool("DECIDE_VOICE", default=False),

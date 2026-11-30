@@ -13,11 +13,14 @@ import json
 import logging
 import os
 import queue
+import secrets
 import threading
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
+from urllib.parse import parse_qs
 
 from . import ws_frame
 from .config import (
@@ -48,6 +51,107 @@ _FALLBACK_HTML = (
     "<h1>my-stt-tts</h1><p>UI asset missing — rebuild. Live events at "
     "<code>/events</code>; API under <code>/api/</code>.</p></body>"
 )
+
+
+# Hostnames that count as "this machine" for the tokenless audio path. Loopback
+# names only: the bind host never counts (a LAN bind must not make LAN clients local).
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+# Any of these means a proxy or tunnel sits in front, so a loopback Host proves nothing.
+_FORWARDING_HEADERS = (
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "forwarded",
+    "cf-connecting-ip",
+    "x-real-ip",
+)
+# Seconds between two refusal log lines for the same route (attacker-driven spam guard).
+_REFUSAL_LOG_INTERVAL_S = 60.0
+
+
+class _HeaderItems(Protocol):
+    """Anything with ``items()`` yielding ``(name, value)`` (a dict, ``http.server`` headers)."""
+
+    def items(self) -> Iterable[tuple[str, Any]]: ...
+
+
+def _host_name(host: str) -> str:
+    """The hostname of a ``Host`` header: lowercased, port, brackets and trailing dot gone."""
+    value = host.strip().lower()
+    if value.startswith("["):
+        end = value.find("]")
+        name = value[1:end] if end != -1 else value[1:]
+    elif value.count(":") == 1:
+        name = value.split(":", 1)[0]
+    else:  # no port, or a bare (unbracketed) IPv6 literal
+        name = value
+    return name.rstrip(".")
+
+
+def _same_origin(origin: str, host: str) -> bool:
+    """Whether ``origin`` is ``http(s)://<host>`` (case-insensitive)."""
+    want = host.strip().lower()
+    return origin in (f"http://{want}", f"https://{want}")
+
+
+def audio_access_ok(
+    *,
+    headers: _HeaderItems,
+    query: str,
+    token: str | None,
+    allowed_origins: Iterable[str],
+) -> tuple[bool, str]:
+    """Decide whether a browser-audio request (``/ws/audio``, ``/api/webrtc/offer``) may run.
+
+    Returns ``(allowed, reason)``; ``reason`` is short and never contains the token.
+
+    1. **Local, tokenless**: the ``Host`` hostname is a loopback name, no forwarding
+       header (``X-Forwarded-*``, ``Forwarded``, ``CF-Connecting-IP``, ``X-Real-IP``) is
+       present and ``Origin`` is absent or ``http(s)://<Host>``.
+    2. **Anything else** needs a configured non-empty ``token`` matched (constant time)
+       by exactly one ``?token=`` query value, and an ``Origin`` that is absent, same
+       origin or listed in ``allowed_origins``.
+    3. ``Origin: null`` (``file://`` pages, sandboxed iframes) is always refused.
+
+    ``headers`` is matched case-insensitively; ``query`` is the raw query string.
+    """
+    values: dict[str, list[str]] = {}
+    for name, value in headers.items():
+        values.setdefault(str(name).lower(), []).append(str(value))
+    hosts = values.get("host", [])
+    origins = values.get("origin", [])
+    if len(hosts) != 1 or not hosts[0].strip():
+        refusal: str | None = "missing or duplicate Host"
+    elif len(origins) > 1:
+        refusal = "duplicate Origin"
+    else:
+        refusal = None
+    if refusal is not None:
+        return False, refusal
+    host = hosts[0].strip()
+    origin = origins[0].strip().lower().rstrip("/") if origins else None
+    if origin == "null":
+        return False, "Origin null"
+    same = origin is None or _same_origin(origin, host)
+    forwarded = any(h in values for h in _FORWARDING_HEADERS)
+    if same and not forwarded and _host_name(host) in _LOOPBACK_HOSTS:
+        return True, "local"
+    allowed = {o.strip().lower().rstrip("/") for o in allowed_origins} - {"null"}
+    if not same and origin not in allowed:
+        return False, "Origin not allowed"
+    refusal = _token_refusal(query, token)
+    return refusal is None, refusal or "token"
+
+
+def _token_refusal(query: str, token: str | None) -> str | None:
+    """Why ``query`` fails to present ``token`` (``None`` when it matches, constant time)."""
+    if not token:
+        return "no WEBUI_TOKEN configured"
+    presented = parse_qs(query, keep_blank_values=True).get("token", [])
+    if len(presented) != 1:
+        return "missing or duplicate token"
+    if not secrets.compare_digest(presented[0].encode("utf-8"), token.encode("utf-8")):
+        return "wrong token"
+    return None
 
 
 def settings_dict(
@@ -403,8 +507,38 @@ class _Handler(BaseHTTPRequestHandler):
     def _route(self) -> str:
         """The request path without any query string (so a client-supplied
         ``?token=…`` on ``/events``/``/ws/audio``/``/api/settings`` still matches).
+
+        Only the audio routes read that token (see :meth:`_audio_allowed`); the
+        other routes ignore it.
         """
         return self.path.split("?", 1)[0]
+
+    def _query(self) -> str:
+        """The raw query string of the request (``""`` when there is none)."""
+        return self.path.split("?", 1)[1] if "?" in self.path else ""
+
+    def _audio_allowed(self, route: str) -> bool:
+        """Apply :func:`audio_access_ok`; on refusal send 403 and return False.
+
+        The WS route gets a ``text/plain`` 403, the WebRTC route a JSON one. The
+        refusal is logged on the bus at most once per route per minute.
+        """
+        ok, reason = audio_access_ok(
+            headers=self.headers,
+            query=self._query(),
+            token=self._ui.cfg.webui_token,
+            allowed_origins=self._ui.cfg.webui_allowed_origins,
+        )
+        if ok:
+            return True
+        self._ui.note_audio_refusal(
+            route, reason, self.headers.get("Origin"), self.headers.get("Host")
+        )
+        if route == "/ws/audio":
+            self._send(403, "text/plain", b"audio access refused")
+        else:
+            self._json(403, {"error": "audio access refused"})
+        return False
 
     def do_GET(self) -> None:  # noqa: N802 (http.server API)
         route = self._route()
@@ -461,8 +595,10 @@ class _Handler(BaseHTTPRequestHandler):
     def _ws_audio(self) -> None:
         """Upgrade to a WebSocket and bridge browser PCM ⇄ the pipeline (R2-5).
 
-        Performs the RFC 6455 handshake on the same-origin connection (so the page
-        CSP ``connect-src 'self'`` permits it), then runs a
+        Checks access first (:func:`audio_access_ok`: a loopback same-origin page is
+        tokenless, anything else needs ``WEBUI_TOKEN`` as ``?token=`` and an allowed
+        Origin; a refusal is a 403 before any 101). Then performs the RFC 6455
+        handshake (so the page CSP ``connect-src 'self'`` permits it) and runs a
         :class:`~my_stt_tts.ws_transport.WebSocketTransport` session: inbound binary
         frames are decoded mic PCM fed to the loop, and TTS PCM the loop produces is
         framed back to the browser for playback. Audio carriage is only enabled when
@@ -474,6 +610,8 @@ class _Handler(BaseHTTPRequestHandler):
         key = self.headers.get("Sec-WebSocket-Key")
         if not key or self.headers.get("Upgrade", "").lower() != "websocket":
             self._send(400, "text/plain", b"expected a websocket upgrade")
+            return
+        if not self._audio_allowed("/ws/audio"):
             return
         self.send_response(101, "Switching Protocols")
         self.send_header("Upgrade", "websocket")
@@ -490,10 +628,13 @@ class _Handler(BaseHTTPRequestHandler):
         here; the server builds the aiortc peer, wires the transport into the turn
         loop (``on_audio_session``), and returns the SDP answer. Only available when
         the WebUI carries audio AND the ``webrtc`` extra is installed; otherwise
-        returns a clear error so the page falls back to the WS PCM path.
+        returns a clear error so the page falls back to the WS PCM path. The same
+        access check as ``/ws/audio`` runs first (403 JSON on refusal).
         """
         if self._ui.on_audio_session is None:
             self._json(404, {"error": "audio transport disabled"})
+            return
+        if not self._audio_allowed("/api/webrtc/offer"):
             return
         sdp = str(body.get("sdp", ""))
         if not sdp:
@@ -589,9 +730,31 @@ class WebUI:
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.ui = self  # type: ignore[attr-defined]
         self._busy = threading.Lock()
+        self._refusal_lock = threading.Lock()
+        self._refusal_logged: dict[str, float] = {}
 
     def url(self) -> str:
         return f"http://{self.host}:{self.port}/"
+
+    def note_audio_refusal(
+        self, route: str, reason: str, origin: str | None, host: str | None
+    ) -> None:
+        """Log a refused audio request on the bus, at most once per route per minute.
+
+        Origin and Host are attacker-chosen, so each is logged as a ``repr`` cut to 80
+        characters; the token is never logged.
+        """
+        now = time.monotonic()
+        with self._refusal_lock:
+            last = self._refusal_logged.get(route)
+            if last is not None and now - last < _REFUSAL_LOG_INTERVAL_S:
+                return
+            self._refusal_logged[route] = now
+        bus.log(
+            f"audio access refused on {route}: {reason} "
+            f"(Origin {repr(origin)[:80]}, Host {repr(host)[:80]})",
+            "error",
+        )
 
     def settings_payload(self) -> dict[str, Any]:
         """The full ``/api/settings`` payload (config + capability flags) for the UI."""
