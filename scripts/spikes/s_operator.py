@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/infra/my-stt-tts python
+#!/usr/bin/env python3
 """Spike S-OPERATOR: run the exact section-7.4 operator argv against the prototype broker.
 
 For each run it creates a fresh 0700 call dir under
@@ -36,7 +36,18 @@ import time
 from pathlib import Path
 from typing import Any
 
-import broker_proto  # same directory: on sys.path[0] when run as a script
+if str(Path(__file__).resolve().parents[1]) not in sys.path:  # scripts/ holds _bootstrap
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+# pylint: disable=wrong-import-position  # imports below follow the venv re-exec
+from _bootstrap import OWN_CHECKOUT, ensure_venv  # noqa: E402, RUF100
+
+ensure_venv([], project=OWN_CHECKOUT, no_sync=True)
+
+# same directory: on sys.path[0] when run as a script; imports mcp, so after the re-exec
+import broker_proto  # noqa: E402, RUF100
+
+# pylint: enable=wrong-import-position
 
 REPO = Path(__file__).resolve().parents[2]
 BROKER = REPO / "scripts" / "spikes" / "broker_proto.py"

@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/llms/claude-command-center python # pylint: disable=line-too-long
+#!/usr/bin/env python3
 """Spike S-IDENT (PLAN_claude-bridge.md, Phase 0): map every Claude Code session to its iTerm tab.
 
 For every session of both accounts (``claude agents --json`` under cpriv and cwork) it
@@ -30,7 +30,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import bridge_spike_lib as lib
+if str(Path(__file__).resolve().parents[1]) not in sys.path:  # scripts/ holds _bootstrap
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+# pylint: disable=wrong-import-position  # imports below follow the venv re-exec
+from _bootstrap import CCC_CHECKOUT, ensure_venv  # noqa: E402, RUF100
+
+ensure_venv([], project=CCC_CHECKOUT, probe="iterm2", no_sync=True)
+
+import bridge_spike_lib as lib  # noqa: E402, RUF100
+
+# pylint: enable=wrong-import-position
 
 ACCOUNTS: dict[str, Path | None] = {"private": None, "work": Path.home() / ".claude-work"}
 CCC_DB = Path.home() / ".claude/command-center/state.db"

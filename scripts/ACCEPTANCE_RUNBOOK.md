@@ -18,7 +18,7 @@ tells Albert "go". Time limits below count from the end of Albert's sentence: wh
 fails.
 
 ```commands
-cd /Users/albert/obsidian/42-Git/infra/my-stt-tts
+cd "$HOME"/obsidian/42-Git/infra/my-stt-tts
 A=scripts/acceptance_setup.sh   # tables below write $A; each Bash call is a fresh shell, so set it per call
 ```
 
@@ -86,7 +86,7 @@ MAC_VOICE_AUTHORIZED=albert
 Albert opens a new iTerm tab himself (the daemon owns the mic there) and runs:
 
 ```commands
-cd /Users/albert/obsidian/42-Git/infra/my-stt-tts
+cd "$HOME"/obsidian/42-Git/infra/my-stt-tts
 ./mac-voice -D      # doctor: every line ✅ — fix the ❌ ones (hints printed) before going on
 ./mac-voice -d      # the daemon
 ```

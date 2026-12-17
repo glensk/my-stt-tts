@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/infra/my-stt-tts python
+#!/usr/bin/env python3
 """Label the in-call clips mac-voice kept: was that you ("albert") or someone else ("other")?
 
 During calls mac-voice keeps speech the voice check refused, speech the agent ignored as not
@@ -34,9 +34,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from _bootstrap import ensure_venv
+from _bootstrap import OWN_CHECKOUT, ensure_venv
 
-ensure_venv([])
+ensure_venv([], project=OWN_CHECKOUT, no_sync=True)
 
 # pylint: disable=wrong-import-position,wrong-import-order  # after the venv re-exec
 from my_stt_tts import interference as itf  # noqa: E402, RUF100

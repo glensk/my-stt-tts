@@ -363,7 +363,7 @@ class Brain:  # pylint: disable=too-many-instance-attributes
         found = shutil.which("ai")
         if found:
             return found
-        fallback = Path("/Users/albert/obsidian/42-Git/home/mydotfiles/bin/ai.py")
+        fallback = Path.home() / "obsidian/42-Git/home/mydotfiles/bin/ai.py"
         return str(fallback) if fallback.is_file() and os.access(fallback, os.X_OK) else None
 
     def _stream_routed_prompt(self, ai_bin: str) -> Iterator[str]:
@@ -623,7 +623,7 @@ class Brain:  # pylint: disable=too-many-instance-attributes
                 final_message = getattr(stream, "get_final_message", None)
                 if callable(final_message):
                     try:
-                        response = final_message()
+                        response = final_message()  # pylint: disable=not-callable
                     except Exception:  # pylint: disable=broad-exception-caught
                         log.debug("could not read Anthropic stream usage", exc_info=True)
         except Exception as exc:
@@ -734,7 +734,7 @@ class Brain:  # pylint: disable=too-many-instance-attributes
                 final_message = getattr(stream, "get_final_message", None)
                 if callable(final_message):
                     try:
-                        response = final_message()
+                        response = final_message()  # pylint: disable=not-callable
                     except Exception:  # pylint: disable=broad-exception-caught
                         log.debug("could not read Anthropic stream usage", exc_info=True)
         except Exception as exc:

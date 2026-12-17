@@ -69,7 +69,7 @@ def test_other_finder_scripts_keep_the_generic_summary(script: str) -> None:
 
 
 def test_long_trash_paths_are_cut_from_the_left() -> None:
-    path = "/Users/albert/" + "deep/" * 20 + "file.txt"
+    path = "/Users/alice/" + "deep/" * 20 + "file.txt"
     verdict = classify(
         "applescript", {"script": f'tell application "Finder" to delete POSIX file "{path}"'}
     )

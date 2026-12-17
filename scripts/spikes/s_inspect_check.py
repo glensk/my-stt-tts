@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-FIXTURES = Path("/Users/albert/obsidian/42-Git/llms/claude-command-center/tests/fixtures/inspect")
+FIXTURES = Path.home() / "obsidian/42-Git/llms/claude-command-center/tests/fixtures/inspect"
 FIXTURE_NAMES = ("todo_decision", "pending_ask", "busy", "answered_ask")
 DECISION_ID_PLACEHOLDER = "<sha256>"
 

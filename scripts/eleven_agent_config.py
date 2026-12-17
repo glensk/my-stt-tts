@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/infra/my-stt-tts python
+#!/usr/bin/env python3
 """Configure the ElevenLabs agent for the mac-voice bridge (PLAN_claude-bridge.md 7.7).
 
 Flow: GET the agent → sanitised 0600 backup in
@@ -60,6 +60,15 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
+
+if str(Path(__file__).resolve().parent) not in sys.path:  # loaded by path (tests)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+# pylint: disable=wrong-import-position  # imports below follow the venv re-exec
+from _bootstrap import OWN_CHECKOUT, ensure_venv  # noqa: E402, RUF100
+
+ensure_venv([], project=OWN_CHECKOUT, no_sync=True)
+# pylint: enable=wrong-import-position
 
 API = "https://api.elevenlabs.io"
 DEFAULT_BACKUP_DIR = Path.home() / ".local" / "state" / "mac-voice" / "agent-backups"

@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/infra/my-stt-tts python
+#!/usr/bin/env python3
 """Prototype Mac broker: a local stdio MCP server for the operator spike (S-OPERATOR).
 
 Phase-0 prototype of ``mac_broker.py`` (PLAN_claude-bridge.md section 7.4). It
@@ -37,9 +37,19 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.utilities.types import Image
-from mcp.types import TextContent
+if str(Path(__file__).resolve().parents[1]) not in sys.path:  # scripts/ holds _bootstrap
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+# pylint: disable=wrong-import-position  # imports below follow the venv re-exec
+from _bootstrap import OWN_CHECKOUT, ensure_venv  # noqa: E402, RUF100
+
+ensure_venv([], project=OWN_CHECKOUT, no_sync=True)
+
+from mcp.server.mcpserver import MCPServer  # noqa: E402, RUF100
+from mcp.server.mcpserver.utilities.types import Image  # noqa: E402, RUF100
+from mcp.types import TextContent  # noqa: E402, RUF100
+
+# pylint: enable=wrong-import-position
 
 # AppleScript bodies take every user-supplied value through ``argv`` so nothing is
 # ever spliced into script source (no quoting/injection issues).

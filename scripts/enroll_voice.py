@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/infra/my-stt-tts python
+#!/usr/bin/env python3
 """Guided voice re-enrollment: read 25 sentences aloud, rebuild the voice profiles (tp#1235).
 
 mac-voice decides from the voice alone whether a sentence is yours (who may start a call,
@@ -54,9 +54,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from _bootstrap import ensure_venv
+from _bootstrap import OWN_CHECKOUT, ensure_venv
 
-ensure_venv(["audio", "speaker", "vad", "aec"])
+ensure_venv(["audio", "speaker", "vad", "aec"], project=OWN_CHECKOUT, no_sync=True)
 
 # pylint: disable=wrong-import-position,wrong-import-order  # after the venv re-exec
 import numpy as np  # noqa: E402, RUF100  # E402: the commit hook's ruff selects it

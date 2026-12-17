@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines  # one test module per broker concern: risk table, binding, audit
 """Mac broker: risk table, confirmation binding, refusals, evidence ordering, audit.
 
 No screen, no osascript: a fake runner answers every subprocess the broker would start and
@@ -298,7 +299,7 @@ def test_do_shell_script_is_refused(script: str) -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        "file:///Users/albert/.env",
+        "file:///Users/alice/.env",
         "javascript:alert(1)",
         "ftp://example.com",
         "https://user:pw@example.com/",
@@ -451,10 +452,15 @@ SAFARI_SCRIPTS_SAFE = [
     'tell application "Safari" to close (every tab of window 1 whose index is not 1)',
     'tell application "Safari"\nrepeat with t in tabs of window 1\nclose t\nend repeat\nend tell',
     'tell application "Safari" to set URL of current tab of front window to "https://a.ch"',
-    'tell application "Safari"\nactivate\nmake new document with properties {URL:"https://a.ch"}'
-    "\nend tell",
-    'tell application "System Events"\ntell process "Safari"\nset frontmost to true\n'
-    'keystroke "w" using {command down, shift down}\nend tell\nend tell',
+    (
+        'tell application "Safari"\nactivate\n'
+        'make new document with properties {URL:"https://a.ch"}'
+        "\nend tell"
+    ),
+    (
+        'tell application "System Events"\ntell process "Safari"\nset frontmost to true\n'
+        'keystroke "w" using {command down, shift down}\nend tell\nend tell'
+    ),
     'tell application "Safari" to return name of every tab of window 1 -- read the tabs',
 ]
 SAFARI_SCRIPTS_CONFIRM = [

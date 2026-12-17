@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/infra/my-stt-tts python
+#!/usr/bin/env python3
 """Enroll a CALL-DOMAIN voice profile: sentences recorded the way a mac-voice call hears them.
 
 The Claude bridge checks every in-call instruction against the speaker's profile. The
@@ -40,11 +40,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from _bootstrap import ensure_venv
+from _bootstrap import OWN_CHECKOUT, ensure_venv
 
-ensure_venv(["audio", "speaker", "vad", "aec"])
+ensure_venv(["audio", "speaker", "vad", "aec"], project=OWN_CHECKOUT, no_sync=True)
 
-import numpy as np  # noqa: E402  # pylint: disable=wrong-import-position  # after the venv re-exec
+import numpy as np  # noqa: E402, RUF100  # pylint: disable=wrong-import-position
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = REPO_ROOT / "enroll"
@@ -147,7 +147,7 @@ class Recorder:  # pylint: disable=too-many-instance-attributes  # capture-threa
 
     def record(self, seconds: float, slack_s: float = 3.0) -> np.ndarray:
         """The next ``seconds`` of mic audio (shorter if the source stops)."""
-        want = int(round(seconds * self.sample_rate))
+        want = round(seconds * self.sample_rate)
         with self._lock:
             self._frames, self._have, self._want = [], 0, want
             self._done.clear()

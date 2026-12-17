@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 CCC_REPO = Path(
-    os.environ.get("CCC_REPO", "/Users/albert/obsidian/42-Git/llms/claude-command-center")
+    os.environ.get("CCC_REPO") or Path.home() / "obsidian/42-Git/llms/claude-command-center"
 )
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
 REPO = Path(__file__).resolve().parents[2]

@@ -6,8 +6,8 @@ here touches a real session: all typing goes into the scratch sessions `scratch-
 `scratch-busy` in `/tmp/bridge-scratch` (cpriv account, model sonnet).
 
 ```commands
-PY=/Users/albert/obsidian/42-Git/llms/claude-command-center/.venv/bin/python
-SP=/Users/albert/obsidian/42-Git/infra/my-stt-tts/scripts/spikes
+PY="$HOME"/obsidian/42-Git/llms/claude-command-center/.venv/bin/python
+SP="$HOME"/obsidian/42-Git/infra/my-stt-tts/scripts/spikes
 ```
 
 Every script checks before it types that the iTerm tab `-s` belongs to the named session

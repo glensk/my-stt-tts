@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/infra/my-stt-tts python
+#!/usr/bin/env python3
 """Recommend the voice-check threshold and margin from your takes and labelled clips (tp#1235).
 
 mac-voice lets a sentence send, answer or confirm only when it scores at least
@@ -47,9 +47,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from _bootstrap import ensure_venv
+from _bootstrap import OWN_CHECKOUT, ensure_venv
 
-ensure_venv(["speaker", "vad"])
+ensure_venv(["speaker", "vad"], project=OWN_CHECKOUT, no_sync=True)
 
 # pylint: disable=wrong-import-position,wrong-import-order  # after the venv re-exec
 import numpy as np  # noqa: E402, RUF100

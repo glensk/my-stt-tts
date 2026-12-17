@@ -1,4 +1,5 @@
-#!/usr/bin/env -S uv run --no-sync --project /Users/albert/obsidian/42-Git/infra/my-stt-tts python
+#!/usr/bin/env python3
+# pylint: disable=too-many-lines  # one spike script: agent setup, S-ELEVEN checks, S-AUDIO runs
 """Spikes S-ELEVEN + synthetic S-AUDIO (PLAN_claude-bridge.md, Phase 0, tp#855).
 
 Creates a DISPOSABLE ElevenLabs agent (a clone of the real agent's conversation_config,
@@ -52,8 +53,18 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import httpx
-import numpy as np
+if str(Path(__file__).resolve().parents[1]) not in sys.path:  # scripts/ holds _bootstrap
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+# pylint: disable=wrong-import-position  # imports below follow the venv re-exec
+from _bootstrap import OWN_CHECKOUT, ensure_venv  # noqa: E402, RUF100
+
+ensure_venv([], project=OWN_CHECKOUT, no_sync=True)
+
+import httpx  # noqa: E402, RUF100
+import numpy as np  # noqa: E402, RUF100
+
+# pylint: enable=wrong-import-position
 
 REPO = Path(__file__).resolve().parents[2]
 
