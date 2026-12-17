@@ -58,7 +58,11 @@ MIN_PROFILE_TAKES = 3
 #: The repo's settings + secrets: dotenv SOPS, read through ``sops-env-run`` (tp#1386).
 ENV_FILE = REPO_ROOT / ".env.sops"
 #: sops for the calibration writes (non-secret keys only).
-SOPS = os.environ.get("MY_STT_TTS_SOPS") or shutil.which("sops") or "/opt/homebrew/bin/sops"
+SOPS = (
+    os.environ.get("MY_STT_TTS_SOPS")
+    or shutil.which("sops")
+    or str(Path.home() / ".nix-profile" / "bin" / "sops")
+)
 
 
 # -- private files ---------------------------------------------------------------------------
