@@ -9,7 +9,8 @@
 #
 # Reads the daemon's status.json (written on every state change) instead of starting
 # Python; the daemon also triggers an immediate refresh via swiftbar://refreshplugin.
-MV="$HOME/obsidian/42-Git/infra/my-stt-tts/mac-voice"
+# This checkout's mac-voice: the plugin dir holds a link (chain) to swiftbar/ here.
+MV="$(dirname "$(dirname "$(/bin/realpath "${BASH_SOURCE[0]}")")")/mac-voice"
 STATUS="${MAC_VOICE_STATE_DIR:-$HOME/.local/state/mac-voice}/status.json"
 
 field() { /usr/bin/plutil -extract "$1" raw -o - "$STATUS" 2>/dev/null; }

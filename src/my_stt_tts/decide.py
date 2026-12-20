@@ -78,6 +78,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from .bridge_text import normalise, numbers_in, redact
+from .repo_resolver import repo_dir
 
 log = logging.getLogger("my_stt_tts.decide")
 
@@ -99,8 +100,9 @@ REPLY_MARGIN_S = 1.0  # a running serving child: pipe + JSON on top of the reque
 SERVE_IDLE_S = 600.0  # a serving child with no request for this long exits (secret gone)
 STALE_CONN_S = 60.0  # a keep-alive connection idle this long is replaced before a request
 SECRET_RUN_ENV = "DECIDE_SECRET_RUN_BIN"
-#: Where secret-run lives when launchd's PATH does not have it (the browser-login repo).
-SECRET_RUN_FALLBACK = Path.home() / "obsidian" / "42-Git" / "home" / "browser-login" / "bin"
+#: Where secret-run lives when launchd's PATH does not have it: the browser-login
+#: checkout's bin/ (`repos path browser-login`).
+SECRET_RUN_FALLBACK = repo_dir("browser-login", "home/browser-login") / "bin"
 STATE_DIR = Path.home() / ".local" / "state" / "mac-voice"
 STATE_FILE = "decide-voice.json"
 ZURICH = ZoneInfo("Europe/Zurich")

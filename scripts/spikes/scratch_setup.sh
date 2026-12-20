@@ -5,7 +5,9 @@ set -euo pipefail
 
 SCRATCH=/tmp/bridge-scratch
 CLAUDE_BIN="${CLAUDE_BIN:-$HOME/.local/bin/claude}"
-CCC_REPO="${CCC_REPO:-$HOME/obsidian/42-Git/llms/claude-command-center}"
+# claude-command-center's checkout: $CCC_REPO, else `repos path claude-command-center`,
+# else its legacy vault path (no repos on PATH).
+CCC_REPO="${CCC_REPO:-$(repos path claude-command-center 2>/dev/null || echo "$HOME/obsidian/42-Git/llms/claude-command-center")}"
 CCC_PY="$CCC_REPO/.venv/bin/python"
 ACCOUNT="${SCRATCH_ACCOUNT:-cpriv}"
 NAME=scratch-idle

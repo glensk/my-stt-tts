@@ -18,6 +18,7 @@ Two call styles:
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -26,9 +27,25 @@ _GUARD = "_MSTT_SCRIPT_BOOTSTRAP"
 
 #: This checkout (file-relative, so a worktree or another clone runs its own venv).
 OWN_CHECKOUT = Path(__file__).resolve().parent.parent
-#: The claude-command-center checkout whose venv holds ``iterm2`` (env ``CCC_REPO`` wins).
+#: The stdlib-only code-root adapter, loaded by path: the package may not import yet.
+_RESOLVER = OWN_CHECKOUT / "src" / "my_stt_tts" / "repo_resolver.py"
+
+
+def repo_dir(repo_id: str, legacy: str) -> Path:
+    """Another repo's checkout (``repos path <id>``): ``my_stt_tts.repo_resolver``."""
+    spec = importlib.util.spec_from_file_location("_mstt_scripts_repo_resolver", _RESOLVER)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {_RESOLVER}")
+    resolver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(resolver)
+    found: Path = resolver.repo_dir(repo_id, legacy)
+    return found
+
+
+#: The claude-command-center checkout whose venv holds ``iterm2``
+#: (`repos path claude-command-center`; env ``CCC_REPO`` wins).
 CCC_CHECKOUT = Path(
-    os.environ.get("CCC_REPO") or Path.home() / "obsidian/42-Git/llms/claude-command-center"
+    os.environ.get("CCC_REPO") or repo_dir("claude-command-center", "llms/claude-command-center")
 )
 
 

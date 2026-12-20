@@ -10,7 +10,9 @@ SCRATCH_SETUP="$SPIKES/scratch_setup.sh"
 SCRATCH=/tmp/bridge-scratch
 DELETE_ME="$SCRATCH/delete-me.txt"
 CLAUDE_BIN="${CLAUDE_BIN:-$HOME/.local/bin/claude}"
-CCC_REPO="${CCC_REPO:-$HOME/obsidian/42-Git/llms/claude-command-center}"
+# claude-command-center's checkout: $CCC_REPO, else `repos path claude-command-center`,
+# else its legacy vault path (no repos on PATH).
+CCC_REPO="${CCC_REPO:-$(repos path claude-command-center 2>/dev/null || echo "$HOME/obsidian/42-Git/llms/claude-command-center")}"
 CCC_PY="$CCC_REPO/.venv/bin/python"
 CCC_BIN="${CCC_BIN:-ccc}"
 STATE_DIR="$HOME/.local/state/mac-voice"

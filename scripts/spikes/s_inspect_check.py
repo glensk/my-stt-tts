@@ -55,7 +55,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-FIXTURES = Path.home() / "obsidian/42-Git/llms/claude-command-center/tests/fixtures/inspect"
+if str(Path(__file__).resolve().parents[1]) not in sys.path:  # scripts/ holds _bootstrap
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# pylint: disable-next=wrong-import-position
+from _bootstrap import CCC_CHECKOUT  # noqa: E402, RUF100
+
+#: ccc's inspect fixtures (`repos path claude-command-center`; env ``CCC_REPO`` wins).
+FIXTURES = CCC_CHECKOUT / "tests/fixtures/inspect"
 FIXTURE_NAMES = ("todo_decision", "pending_ask", "busy", "answered_ask")
 DECISION_ID_PLACEHOLDER = "<sha256>"
 

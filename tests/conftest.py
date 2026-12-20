@@ -11,7 +11,15 @@ router so mocked brain tests can never create actual LLM calls or ledger rows.
 
 from __future__ import annotations
 
+import os
+
 import pytest
+
+# Other repos' checkouts (claude-command-center, mydotfiles, browser-login) resolve
+# the legacy way (my_stt_tts/repo_resolver.py), so module constants computed at
+# import and every child process see a fixed layout, never this host's code-root
+# registry. tests/test_repo_resolver.py removes the variable for its own children.
+os.environ["MSTT_NO_CODEROOT"] = "1"
 
 
 @pytest.fixture(autouse=True)

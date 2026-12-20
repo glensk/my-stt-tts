@@ -52,6 +52,7 @@ from .config import Config, current_time_line, locale_prompt_line
 from .decide import PlateContext
 from .memory import ContextAggregator, make_memory_store
 from .music import music_state_line
+from .repo_resolver import repo_dir
 from .run_ledger import (
     RunRecorder,
     claude_seat,
@@ -363,7 +364,8 @@ class Brain:  # pylint: disable=too-many-instance-attributes
         found = shutil.which("ai")
         if found:
             return found
-        fallback = Path.home() / "obsidian/42-Git/home/mydotfiles/bin/ai.py"
+        # mydotfiles' bin/ai.py (`repos path mydotfiles`)
+        fallback = repo_dir("mydotfiles", "home/mydotfiles") / "bin/ai.py"
         return str(fallback) if fallback.is_file() and os.access(fallback, os.X_OK) else None
 
     def _stream_routed_prompt(self, ai_bin: str) -> Iterator[str]:

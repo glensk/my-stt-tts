@@ -27,9 +27,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-CCC_REPO = Path(
-    os.environ.get("CCC_REPO") or Path.home() / "obsidian/42-Git/llms/claude-command-center"
-)
+if str(Path(__file__).resolve().parents[1]) not in sys.path:  # scripts/ holds _bootstrap
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# pylint: disable-next=wrong-import-position
+from _bootstrap import CCC_CHECKOUT  # noqa: E402, RUF100
+
+#: The claude-command-center checkout (`repos path claude-command-center`; env ``CCC_REPO``
+#: wins), see ``_bootstrap.CCC_CHECKOUT``.
+CCC_REPO = CCC_CHECKOUT
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests/fixtures/spikes"
