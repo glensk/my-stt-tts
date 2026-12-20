@@ -1,6 +1,6 @@
 """sops_reexec.py — re-exec a Python program through ``sops-env-run`` (tp#1386; vendored template).
 
-Copy this file into the consumer (canonical: mydotfiles ``bin/sops_reexec.py``;
+Copy this file into the consumer (canonical: credentials ``bin/sops_reexec.py``;
 never edit a copy) and call it first thing in ``main()``, AFTER
 ``parse_args()`` so ``-h`` never decrypts:
 
@@ -16,6 +16,9 @@ never edit a copy) and call it first thing in ``main()``, AFTER
 * Else ``os.execv`` into ``sops-env-run <file> -- <sys.orig_argv>``: the same
   interpreter, flags and ``-m module`` / script argv, with the file's keys in
   the environment — never a decrypted file.
+* ``sops-env-run`` is ``$SOPS_ENV_RUN_BIN`` when set, else the stable link
+  ``~/.local/bin/sops-env-run`` when executable, else the first one on
+  ``PATH``; none of them → exit 3 (no repo checkout path is assumed).
 
 ``base`` = how many directories above *script*'s directory the env file
 lives (0 = the script's own dir; a module in ``src/<pkg>/`` uses 2). Under
@@ -32,7 +35,19 @@ from collections.abc import Iterable
 
 GUARD_ENV = "SOPS_ENV_RUN_FILE"
 TOOL = "sops-env-run"
-FALLBACK = "~/obsidian/42-Git/home/mydotfiles/bin/sops-env-run"
+TOOL_ENV = "SOPS_ENV_RUN_BIN"
+LINK = "~/.local/bin/sops-env-run"
+
+
+def find_tool() -> str | None:
+    """``$SOPS_ENV_RUN_BIN``, else the ``~/.local/bin`` link, else ``PATH``."""
+    explicit = os.environ.get(TOOL_ENV, "").strip()
+    if explicit:
+        return os.path.expanduser(explicit)
+    link = os.path.expanduser(LINK)
+    if os.path.isfile(link) and os.access(link, os.X_OK):
+        return link
+    return shutil.which(TOOL)
 
 
 def ensure_env(
@@ -55,7 +70,11 @@ def ensure_env(
         if strict and missing:
             sys.exit(f"❌ missing {', '.join(missing)} (no {path} or not in it)")
         return
-    tool = shutil.which(TOOL) or os.path.expanduser(FALLBACK)
+    tool = find_tool()
+    if tool is None:
+        hint = f"set {TOOL_ENV} or install {LINK}"
+        print(f"❌ {TOOL} not found ({hint})", file=sys.stderr)
+        sys.exit(3)
     argv = list(getattr(sys, "orig_argv", [])) or [sys.executable, *sys.argv]
     argv[0] = sys.executable
     os.execv(tool, [tool, path, "--", *argv])

@@ -21,7 +21,7 @@ but any OpenAI-compatible provider (OpenAI, Ollama, vLLM, local) works.
   whisper.cpp). Use Homebrew only as a fallback when no wheel exists.
 - **Secrets and settings** live in `.env.sops` (dotenv SOPS, committed; tp#1386). Every
   `main()` re-execs through `sops-env-run` (vendored `src/my_stt_tts/sops_reexec.py`, a copy of
-  mydotfiles `bin/sops_reexec.py` — never edit the copy), so values reach the environment only;
+  credentials `bin/sops_reexec.py` — never edit the copy), so values reach the environment only;
   no plaintext `.env` exists or is read. `ELEVENLABS_API_KEY` is written by `credctl.py derive
   elevenlabs-api` only. See `.env.example`.
 

@@ -9,10 +9,23 @@ from pathlib import Path
 
 import pytest
 
-from my_stt_tts import sops_reexec
+from my_stt_tts import repo_resolver, sops_reexec
 from my_stt_tts import voice_profiles as vp
 
-CANONICAL = Path.home() / "obsidian/42-Git/home/mydotfiles/bin/sops_reexec.py"
+
+def _canonical() -> Path | None:
+    """The credentials repo's ``bin/sops_reexec.py`` through the code-root registry
+    (switched on for this lookup only); None without a registry entry or checkout."""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.delenv(repo_resolver.OFF_ENV, raising=False)
+        repo_resolver.reset()
+        root = repo_resolver.resolved("credentials")
+    repo_resolver.reset()
+    path = root / "bin" / "sops_reexec.py" if root else None
+    return path if path and path.is_file() else None
+
+
+CANONICAL = _canonical()
 
 
 def _fake_sops(tmp_path: Path) -> tuple[Path, Path]:
@@ -80,7 +93,8 @@ def test_ensure_env_never_reexecs_under_pytest(tmp_path: Path) -> None:
     sops_reexec.ensure_env(str(tmp_path / "x.py"), required=("NOT_SET_ANYWHERE",))
 
 
-@pytest.mark.skipif(not CANONICAL.is_file(), reason="mydotfiles checkout absent")
+@pytest.mark.skipif(CANONICAL is None, reason="credentials checkout absent")
 def test_vendored_template_is_the_canonical_copy() -> None:
+    assert CANONICAL is not None
     vendored = Path(sops_reexec.__file__).read_bytes()
-    assert vendored == CANONICAL.read_bytes(), "re-copy bin/sops_reexec.py from mydotfiles"
+    assert vendored == CANONICAL.read_bytes(), "re-copy bin/sops_reexec.py from credentials"
