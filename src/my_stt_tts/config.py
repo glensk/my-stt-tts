@@ -522,7 +522,7 @@ BRAIN_PRESETS: dict[str, tuple[str, str]] = {
     "sonnet-api": ("anthropic", "claude-sonnet-4-6"),
     "opus-api": ("anthropic", "claude-opus-4-8"),
     "ollama": ("ollama", "llama3.1"),  # also set LLM_BASE_URL=http://localhost:11434/v1
-    "codex": ("codex-cli", "gpt-5-codex"),  # OpenAI codex CLI (no API key, `codex exec`)
+    "codex": ("codex-cli", "gpt-6-luna"),  # OpenAI codex CLI (no API key, `codex exec`)
 }
 
 # The recommended key-free DEFAULT brain: Opus via the Claude Code CLI (no API
