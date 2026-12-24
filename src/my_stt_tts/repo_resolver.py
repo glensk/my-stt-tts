@@ -2,7 +2,7 @@
 
 This repo reaches into three others: claude-command-center (its venv and
 ``command_center`` package for the bridge spikes and acceptance fixtures, its
-``tests/fixtures/inspect``), mydotfiles (``bin/ai.py``) and browser-login
+``tests/fixtures/inspect``), ai-git (``bin/ai.py``) and browser-login
 (``bin/secret-run``). Code repos leave the vault one at a time for
 ``$CODE_ROOT/<host>/<owner>/<repo>``. When the host installs the stdlib-only
 coderoot resolver read-only at ``~/.local/lib/coderoot/coderoot.py``, it reads
@@ -111,7 +111,7 @@ def resolved(repo_id: str) -> Path | None:
 
 def repo_dir(repo_id: str, legacy: str) -> Path:
     """`repo_id`'s checkout: :func:`resolved`, else :data:`LEGACY_BASE` / `legacy`
-    (the vault key, e.g. ``home/mydotfiles``)."""
+    (the vault key, e.g. ``llms/ai-git``)."""
     found = resolved(repo_id)
     return found if found is not None else LEGACY_BASE / legacy
 

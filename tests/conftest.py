@@ -15,7 +15,7 @@ import os
 
 import pytest
 
-# Other repos' checkouts (claude-command-center, mydotfiles, browser-login) resolve
+# Other repos' checkouts (claude-command-center, ai-git, browser-login) resolve
 # the legacy way (my_stt_tts/repo_resolver.py), so module constants computed at
 # import and every child process see a fixed layout, never this host's code-root
 # registry. tests/test_repo_resolver.py removes the variable for its own children.

@@ -364,8 +364,8 @@ class Brain:  # pylint: disable=too-many-instance-attributes
         found = shutil.which("ai")
         if found:
             return found
-        # mydotfiles' bin/ai.py (`repos path mydotfiles`)
-        fallback = repo_dir("mydotfiles", "home/mydotfiles") / "bin/ai.py"
+        # ai-git's bin/ai.py (`repos path ai-git`)
+        fallback = repo_dir("ai-git", "llms/ai-git") / "bin/ai.py"
         return str(fallback) if fallback.is_file() and os.access(fallback, os.X_OK) else None
 
     def _stream_routed_prompt(self, ai_bin: str) -> Iterator[str]:

@@ -1,7 +1,7 @@
 """Other repos' checkouts are found in either layout (my_stt_tts/repo_resolver.py).
 
 Regression: the paths into claude-command-center (the spikes' venv and
-``command_center``, its inspect fixtures), mydotfiles (``bin/ai.py``) and
+``command_center``, its inspect fixtures), ai-git (``bin/ai.py``) and
 browser-login (``bin/secret-run``) spelled the vault layout
 ``~/obsidian/42-Git/<category>/<name>``, and the SwiftBar plugin named this
 repo's own vault path; they broke once a repo moved to
@@ -32,7 +32,7 @@ OFF_ENV = "MSTT_NO_CODEROOT"
 #: id -> legacy key of every repo this one reaches.
 TARGETS = {
     "claude-command-center": "llms/claude-command-center",
-    "mydotfiles": "home/mydotfiles",
+    "ai-git": "llms/ai-git",
     "browser-login": "home/browser-login",
 }
 #: The import-time values a child process prints.
@@ -101,12 +101,12 @@ def _home(tmp_path: Path) -> Path:
     return home
 
 
-def _expected(ccc: Path, dots: Path, login: Path) -> list[str]:
+def _expected(ccc: Path, ai_git: Path, login: Path) -> list[str]:
     return [
         str(ccc),
         str(ccc),
         str(ccc / "tests/fixtures/inspect"),
-        str(dots / "bin/ai.py"),
+        str(ai_git / "bin/ai.py"),
         str(login / "bin"),
     ]
 
@@ -123,7 +123,7 @@ def test_constants_follow_the_registry(tmp_path: Path, state: str) -> None:
     xdg = home / "xdg"
     where = _registry(xdg, home / "code", home / "vault", state)
     assert _child(home, xdg) == _expected(
-        where["claude-command-center"], where["mydotfiles"], where["browser-login"]
+        where["claude-command-center"], where["ai-git"], where["browser-login"]
     )
 
 
@@ -140,7 +140,7 @@ def test_without_resolver_the_legacy_vault_paths_stay(tmp_path: Path) -> None:
         ai.chmod(0o755)
     expected = _expected(
         legacy / "llms/claude-command-center",
-        legacy / "home/mydotfiles",
+        legacy / "llms/ai-git",
         legacy / "home/browser-login",
     )
     assert _child(home, xdg, off=True) == expected
