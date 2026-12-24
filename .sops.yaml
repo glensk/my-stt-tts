@@ -4,4 +4,9 @@
 # Secrets in it are written by credctl.
 creation_rules:
   - path_regex: \.env\.sops$
-    age: age1548w6gdstcjv3q62rpwrp3uqn64yl086glalf48lkj0x76r0qglqh0la0a
+    age: >-
+      age1se1qgcm00l82qfy7dp8t9nmhp5ut53x0dv5dpvsfv3qfm20ultyzznxqdka0tc,
+      age1se1qdyad394vtpkjsqnfae5f7ycz7hlrtvvgf4q3h2f8wznt98sqruqq2ncvhn,
+      age1tag1qfkwmnlazg69g2ycnak22tdxeyt28np0vjge56uanghn8m58e48yukhmw54,
+      age1tag1qvk04hyhsmfqr997rcv84v5fgsg73er6hq9sxxef5d6slhaye2h46azdgy2,
+      age1548w6gdstcjv3q62rpwrp3uqn64yl086glalf48lkj0x76r0qglqh0la0a
